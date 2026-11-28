@@ -16,21 +16,24 @@ import urllib.request
 from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from .models import Inventory, Store, SyncedArea
 
 logger = logging.getLogger(__name__)
 
+# Public Overpass instances, tried in order. They are often slow or busy.
 OVERPASS_URLS = [
     'https://overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
 ]
 USER_AGENT = 'Kartpool/1.0 (community delivery app)'
-REQUEST_TIMEOUT_S = 30
+REQUEST_TIMEOUT_S = 60
 SYNC_TTL = timedelta(days=7)
 FAILURE_BACKOFF_S = 300
 MAX_SYNC_RADIUS_M = 12_000
@@ -72,6 +75,7 @@ CATALOG_FOR_TYPE = {
 }
 
 _failures = {}
+_in_progress = set()
 _failures_lock = threading.Lock()
 
 
@@ -235,3 +239,42 @@ def ensure_area_synced(lat, lng, radius_m, force=False):
     SyncedArea.objects.create(center=center, radius_m=radius_m, store_count=len(parsed))
     logger.info('OSM sync %.4f,%.4f r=%dm: %d new, %d updated', lat, lng, radius_m, created, updated)
     return {'synced': True, 'created': created, 'updated': updated}
+
+
+def _sync_in_background(key, lat, lng, radius_m):
+    try:
+        ensure_area_synced(lat, lng, radius_m)
+    except Exception:  # never let a background thread die silently
+        logger.exception('Background OSM sync failed')
+    finally:
+        with _failures_lock:
+            _in_progress.discard(key)
+        connection.close()  # threads get their own DB connection; release it
+
+
+def request_area_sync(lat, lng, radius_m):
+    """Non-blocking version for web requests.
+
+    Returns "cached" (area already loaded), "syncing" (an import is running;
+    ask again in a few seconds), or "backoff" (Overpass failed recently).
+    Overpass can take 30s+ to answer, so web requests never wait for it.
+    """
+    if not getattr(settings, 'OSM_SYNC_ASYNC', True):
+        result = ensure_area_synced(lat, lng, radius_m)
+        return 'synced' if result.get('synced') else result.get('reason')
+
+    center = Point(lng, lat, srid=4326)
+    full_radius = int(min(radius_m + SYNC_MARGIN_M, MAX_SYNC_RADIUS_M))
+    if is_area_covered(center, radius_m):
+        return 'cached'
+    key = _area_key(center, full_radius)
+    with _failures_lock:
+        if key in _in_progress:
+            return 'syncing'
+        failed_at = _failures.get(key)
+        if failed_at and time.monotonic() - failed_at < FAILURE_BACKOFF_S:
+            return 'backoff'
+        _in_progress.add(key)
+    threading.Thread(target=_sync_in_background, args=(key, lat, lng, radius_m),
+                     name='osm-sync', daemon=True).start()
+    return 'syncing'

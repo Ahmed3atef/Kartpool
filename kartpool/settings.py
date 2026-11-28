@@ -203,6 +203,10 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Import shops from OpenStreetMap in a background thread (web requests never
+# wait for the slow Overpass API). Tests turn this off to run synchronously.
+OSM_SYNC_ASYNC = env_bool('OSM_SYNC_ASYNC', True)
+
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'login'
 
@@ -237,5 +241,9 @@ LOGGING = {
             'level': 'INFO',
             'propagate': True,
         },
+        # App loggers: OSM imports, database wake-ups.
+        'stores': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'kartpool': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'wishlists': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
     },
 }

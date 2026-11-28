@@ -53,6 +53,7 @@ class StoreDetailView(LoginRequiredMixin, DetailView):
         context['draft_items'] = list(draft.item.all()) if draft else []
         context['draft_item_ids'] = {i.id for i in context['draft_items']}
         context['draft_total'] = sum((i.price for i in context['draft_items']), 0)
+        context['distance_km'] = None
         if user.has_zone and self.object.location:
             context['distance_km'] = round(haversine_km(user.zone_center, self.object.location), 1)
         return context

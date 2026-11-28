@@ -11,9 +11,13 @@
     const DEFAULT_RADIUS_KM = 3;
     const RETRY_DELAY_MS = 4000;     // between retries while the server wakes up
     const MAX_WAIT_MS = 3 * 60000;   // then give up and offer a manual retry
+    const OSM_POLL_MS = 5000;        // re-check while shops are imported from OpenStreetMap
+    const OSM_MAX_POLLS = 36;        // ~3 minutes
 
     // ---------- Map ----------
-    const map = L.map('map', { zoomControl: true });
+    // The map needs a view before any layer (like the zone circle) can be measured.
+    const startCenter = config.zone || DEFAULT_CENTER;
+    const map = L.map('map', { zoomControl: true }).setView([startCenter.lat, startCenter.lng], 14);
     // A Referer is required by OSM's tile servers; without it they return
     // "Access blocked" tiles. The page's Referrer-Policy allows it.
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -134,7 +138,9 @@
         const radioBtn = el(`radius-${z.radius_km}`);
         if (radioBtn) radioBtn.checked = true;
         zoneHint.hidden = Boolean(zone);
-        if (fit) map.fitBounds(zoneCircle.getBounds(), { padding: [20, 20] });
+        // No animation: a second fit while the first zoom animation runs gets
+        // dropped (first visit: provisional zone, then the real location).
+        if (fit) map.fitBounds(zoneCircle.getBounds(), { padding: [20, 20], animate: false });
     }
 
     function setZone(next, { save = true } = {}) {
@@ -222,6 +228,11 @@
             storeMarkers.set(store.id, marker);
         });
 
+        if (stores.length === 0 && osm === 'syncing') {
+            message(storeList, '<div class="kp-spinner" aria-hidden="true"></div><b>Loading shops for this area from OpenStreetMap…</b><br>'
+                + '<span class="small">The first visit to an area can take up to a minute.</span>');
+            return;
+        }
         if (stores.length === 0) {
             let text = searchQuery
                 ? `No stores in your zone match "<b>${escapeHtml(searchQuery)}</b>".`
@@ -233,7 +244,9 @@
             return;
         }
 
-        storeList.innerHTML = '';
+        storeList.innerHTML = osm === 'syncing'
+            ? '<div class="kp-syncing small"><span class="kp-spinner kp-spinner-sm" aria-hidden="true"></span> Loading more shops from OpenStreetMap…</div>'
+            : '';
         stores.forEach(store => {
             const hours = formatHours(store);
             const rating = Math.max(0, Math.min(5, parseInt(store.rating, 10) || 0));
@@ -298,7 +311,7 @@
     }
 
     // ---------- Loading ----------
-    async function loadStores(id, searchQuery) {
+    async function loadStores(id, searchQuery, poll = 0) {
         const z = currentZone();
         const params = new URLSearchParams({ lat: z.lat, lng: z.lng, radius_km: z.radius_km });
         let url = config.urls.stores;
@@ -306,10 +319,18 @@
             params.set('q', searchQuery);
             url = config.urls.search;
         }
-        message(storeList, `<div class="kp-spinner" aria-hidden="true"></div>${searchQuery ? 'Searching…' : 'Looking for shops in your zone…'}`);
+        if (poll === 0) {
+            message(storeList, `<div class="kp-spinner" aria-hidden="true"></div>${searchQuery ? 'Searching…' : 'Looking for shops in your zone…'}`);
+        }
         try {
             const data = await getJson(`${url}?${params}`, id, storeList);
-            if (data) renderStores(data.stores, { searchQuery, osm: data.osm });
+            if (!data) return;
+            const syncing = data.osm === 'syncing' && poll < OSM_MAX_POLLS;
+            renderStores(data.stores, { searchQuery, osm: syncing ? 'syncing' : data.osm });
+            if (syncing) {
+                // Shops are being imported in the background: ask again shortly.
+                setTimeout(() => { if (id === loadId) loadStores(id, searchQuery, poll + 1); }, OSM_POLL_MS);
+            }
         } catch (error) {
             if (id !== loadId) return;
             console.error('Loading stores failed:', error);

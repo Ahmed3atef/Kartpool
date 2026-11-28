@@ -1,7 +1,7 @@
 from unittest import mock
 
 from django.contrib.gis.geos import Point
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import CustomUser
@@ -19,6 +19,7 @@ ELEMENTS = [
 ]
 
 
+@override_settings(OSM_SYNC_ASYNC=False)
 class OsmSyncTests(TestCase):
     def test_sync_imports_then_uses_cache(self):
         with mock.patch.object(osm, 'query_overpass', return_value=ELEMENTS) as q:

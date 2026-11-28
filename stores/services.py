@@ -3,7 +3,7 @@ from django.contrib.gis.measure import D
 from django.db.models import Q
 
 from .models import Store
-from .osm import ensure_area_synced
+from .osm import request_area_sync
 from .serializers import NearbyStoreSerializer
 
 DEFAULT_RADIUS_KM = 5
@@ -20,11 +20,11 @@ def clamp_radius(radius_km):
 
 
 def get_nearby_stores(center, radius_km=DEFAULT_RADIUS_KM, sync=True):
-    """Stores inside the circle, nearest first. Loads the area's shops from
-    OpenStreetMap first if it has not been synced recently."""
+    """Stores inside the circle, nearest first, plus the OpenStreetMap import
+    state for the area ("cached", "syncing", "backoff", ...)."""
     sync_result = None
     if sync:
-        sync_result = ensure_area_synced(center.y, center.x, radius_km * 1000)
+        sync_result = request_area_sync(center.y, center.x, radius_km * 1000)
     stores = (
         Store.objects
         .filter(location__distance_lte=(center, D(km=radius_km)))

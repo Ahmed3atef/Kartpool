@@ -144,6 +144,14 @@ a.kp-card-title:hover { color: var(--kp-blue); text-decoration: underline; }
     border-top-color: var(--kp-blue);
     animation: kp-spin 1s linear infinite;
 }
+.kp-spinner-sm { display: inline-block; width: 14px; height: 14px; border-width: 2px; margin: 0 6px -2px 0; }
+.kp-syncing {
+    background: var(--kp-blue-soft);
+    color: var(--kp-blue-dark);
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+}
 @keyframes kp-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .kp-spinner { animation-duration: 3s; } }
 
@@ -265,6 +273,6 @@ a.kp-card-title:hover { color: var(--kp-blue); text-decoration: underline; }
     }
     .kp-map { height: 50vh; }
     .kp-sidebar { border-left: 0; }
-    .kp-lists { overflow: visible; }
+    .kp-lists { max-height: 70vh; overflow-y: auto; }
     .kp-navbar .d-flex { padding: 8px 0; }
 }

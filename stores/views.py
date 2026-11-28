@@ -24,7 +24,9 @@ LOCATION_ERROR = {"error": "Valid 'lat' and 'lng' query parameters are required"
 class NearbyStoresView(APIView):
     """GET /api/stores/?lat=&lng=&radius_km= -> stores inside the circle.
 
-    Response: {"stores": [...], "radius_km": 3, "osm": "synced"|"cached"|"error"|...}
+    Response: {"stores": [...], "radius_km": 3, "osm": "cached"|"syncing"|"backoff"|...}
+    While "syncing", shops are being imported from OpenStreetMap: call again
+    in a few seconds to get them.
     """
 
     def get(self, request, *args, **kwargs):
@@ -32,8 +34,7 @@ class NearbyStoresView(APIView):
         if center is None:
             return Response(LOCATION_ERROR, status=status.HTTP_400_BAD_REQUEST)
         radius_km = clamp_radius(request.query_params.get('radius_km'))
-        stores, sync = get_nearby_stores(center, radius_km)
-        osm = 'synced' if sync and sync.get('synced') else (sync or {}).get('reason')
+        stores, osm = get_nearby_stores(center, radius_km)
         return Response({'stores': stores, 'radius_km': radius_km, 'osm': osm})
 
 

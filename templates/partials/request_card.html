@@ -22,7 +22,7 @@
     {% if tab == 'nearby' and r.distance %}
     <div class="kp-sub"><i class="fa fa-home" aria-hidden="true"></i> deliver ~{{ r.distance.km|floatformat:1 }} km from your zone center</div>
     {% endif %}
-    {% if tab == 'deliveries' and r.status != 'completed' %}
+    {% if tab == 'deliveries' and r.status != 'completed' and r.location %}
     <div class="kp-sub"><i class="fa fa-home" aria-hidden="true"></i> Deliver to:
         <a href="https://www.openstreetmap.org/?mlat={{ r.location.y }}&mlon={{ r.location.x }}#map=18/{{ r.location.y }}/{{ r.location.x }}" target="_blank" rel="noopener">map location</a>
     </div>
