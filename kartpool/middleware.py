@@ -1,12 +1,23 @@
 import logging
 
-from django.db import InterfaceError, OperationalError
+from django.db import InterfaceError, OperationalError, ProgrammingError
 from django.http import HttpResponse, JsonResponse
 from django.template.loader import render_to_string
 
 logger = logging.getLogger(__name__)
 
 RETRY_AFTER_SECONDS = 5
+
+# Postgres error codes for a table/column that does not exist yet. Right after
+# a deploy, until `migrate` finishes, new code can hit these: show the waiting
+# page instead of a 500.
+SCHEMA_NOT_READY_CODES = {'42P01', '42703'}
+
+
+def is_schema_not_ready(exception):
+    if not isinstance(exception, ProgrammingError):
+        return False
+    return getattr(exception.__cause__, 'pgcode', None) in SCHEMA_NOT_READY_CODES
 
 
 def wants_json(request):
@@ -32,7 +43,8 @@ class DatabaseWakeupMiddleware:
         return self.get_response(request)
 
     def process_exception(self, request, exception):
-        if not isinstance(exception, (OperationalError, InterfaceError)):
+        if not (isinstance(exception, (OperationalError, InterfaceError))
+                or is_schema_not_ready(exception)):
             return None
 
         logger.warning('Database unavailable, serving wake-up page: %s', exception)

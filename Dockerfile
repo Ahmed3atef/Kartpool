@@ -26,4 +26,5 @@ RUN SECRET_KEY=build-only-not-secret DEBUG=False python manage.py collectstatic 
 
 RUN chmod +x entrypoint.sh
 EXPOSE 8000
+# On every start/deploy: run migrations (waiting for the database), then gunicorn.
 CMD ["./entrypoint.sh"]

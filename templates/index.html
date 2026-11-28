@@ -1,24 +1,75 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block body %}
-{% include "partials/navbar.html" with show_search=True %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock extra_head %}
 
-<main>
-    <div id="map"></div>
-    <div id="store-list-panel">
-        <div id="location-notice" class="location-notice" hidden>
-            Location is off, so stores are shown around Cairo. Allow location access to see stores near you.
+{% block body_class %}kp-app-page{% endblock body_class %}
+
+{% block body %}
+{% include "partials/navbar.html" %}
+
+<main class="kp-home">
+    <div id="map" class="kp-map" aria-label="Map of stores and requests in your zone"></div>
+
+    <aside class="kp-sidebar">
+        <section class="kp-zone card" aria-labelledby="zone-title">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 id="zone-title" class="h6 mb-0"><i class="fa fa-bullseye" aria-hidden="true"></i> My zone</h2>
+                    <span id="zone-status" class="small text-muted" role="status"></span>
+                </div>
+                <div class="btn-group w-100 mb-2" role="group" aria-label="Zone radius">
+                    {% for value, label in radius_choices %}
+                    <input type="radio" class="btn-check" name="zone-radius" id="radius-{{ value }}" value="{{ value }}" autocomplete="off">
+                    <label class="btn btn-outline-primary btn-sm" for="radius-{{ value }}">{{ label }}</label>
+                    {% endfor %}
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <button type="button" id="use-location" class="btn btn-sm btn-primary">
+                        <i class="fa fa-location-arrow" aria-hidden="true"></i> Use my location
+                    </button>
+                    <span class="small text-muted">or drag the <b>pin</b> / click the map</span>
+                </div>
+                <p id="zone-hint" class="kp-zone-hint small mb-0 mt-2" hidden>
+                    Set your zone to see stores near you. Your requests are delivered to its center.
+                </p>
+            </div>
+        </section>
+
+        <form id="search-form" class="kp-search" role="search">
+            <i class="fa fa-search" aria-hidden="true"></i>
+            <input type="search" id="search-box" class="form-control" placeholder="Search stores in your zone…" aria-label="Search stores in your zone">
+        </form>
+
+        <ul class="nav nav-tabs kp-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-stores" data-bs-toggle="tab" data-bs-target="#pane-stores" type="button" role="tab" aria-controls="pane-stores" aria-selected="true">
+                    Stores <span class="badge bg-secondary" id="count-stores">0</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-requests" data-bs-toggle="tab" data-bs-target="#pane-requests" type="button" role="tab" aria-controls="pane-requests" aria-selected="false">
+                    Requests nearby <span class="badge bg-warning text-dark" id="count-requests">0</span>
+                </button>
+            </li>
+        </ul>
+        <div class="tab-content kp-lists">
+            <div class="tab-pane fade show active" id="pane-stores" role="tabpanel" aria-labelledby="tab-stores">
+                <div id="store-list" aria-live="polite"></div>
+            </div>
+            <div class="tab-pane fade" id="pane-requests" role="tabpanel" aria-labelledby="tab-requests">
+                <div id="request-list" aria-live="polite"></div>
+            </div>
         </div>
-        <div id="store-list">
-            <!-- Store List will be populated here -->
-        </div>
-    </div>
+    </aside>
 </main>
+{{ page_config|json_script:"page-config" }}
+{% csrf_token %}
 {% endblock body %}
 
 {% block scripts %}
-<!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="{% static 'js/app.js' %}"></script>
 {% endblock scripts %}

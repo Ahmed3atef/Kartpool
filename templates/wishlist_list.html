@@ -1,37 +1,54 @@
 {% extends "base.html" %}
 
-{% block title %}Wishlists · Kartpool{% endblock title %}
+{% block title %}Requests · Kartpool{% endblock title %}
 
 {% block body %}
 {% include "partials/navbar.html" %}
 
-<div class="container">
-    <h1 class="my-3">Wishlists</h1>
-    <section id="wishlist-container">
-        {% for wishlist in wishlists %}
-            <div class="wishlist-item">
-                <h4>{{ wishlist.user.username }} needs</h4>
-                <ul>
-                    {% for item in wishlist.item.all %}
-                        <li>{{ item.item_name }} from {{ wishlist.store.name }} ({{ item.price }} L.E)</li>
-                    {% endfor %}
-                    <li>{% if wishlist.user == user %}you offered{% else %}you will gain{% endif %}: {{ wishlist.karma|default:0 }} karma</li>
-                </ul>
-                {% if wishlist.user == user %}
-                    <form method="post" action="{% url 'delete-wishlist' wishlist.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-danger">Delete</button>
-                    </form>
-                {% else %}
-                    <form method="post" action="{% url 'fulfill-wishlist' item_id=wishlist.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-warning">Done</button>
-                    </form>
-                {% endif %}
-            </div>
-        {% empty %}
-            <p>No wishlists available.</p>
+<div class="container kp-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-0">Requests</h1>
+            {% if user.has_zone %}
+            <p class="text-muted mb-0 small">Your zone: {{ user.zone_radius_km }} km around your pin · <a href="{% url 'home' %}">change</a></p>
+            {% endif %}
+        </div>
+        <a class="btn btn-primary btn-sm" href="{% url 'home' %}"><i class="fa fa-plus" aria-hidden="true"></i> New request: pick a store</a>
+    </div>
+
+    <ul class="nav nav-pills kp-pills mb-3">
+        <li class="nav-item"><a class="nav-link {% if tab == 'nearby' %}active{% endif %}" href="?tab=nearby">Nearby <span class="badge bg-light text-dark">{{ counts.nearby }}</span></a></li>
+        <li class="nav-item"><a class="nav-link {% if tab == 'mine' %}active{% endif %}" href="?tab=mine">My requests <span class="badge bg-light text-dark">{{ counts.mine }}</span></a></li>
+        <li class="nav-item"><a class="nav-link {% if tab == 'deliveries' %}active{% endif %}" href="?tab=deliveries">My deliveries <span class="badge bg-light text-dark">{{ counts.deliveries }}</span></a></li>
+    </ul>
+
+    {% if tab == 'nearby' and not user.has_zone %}
+    <div class="alert alert-info">Set your zone on the <a href="{% url 'home' %}">map</a> to see what your neighbours need.</div>
+    {% endif %}
+
+    {% if drafts %}
+    <h2 class="h6 text-muted">Not posted yet</h2>
+    <div class="kp-grid mb-4">
+        {% for d in drafts %}
+        <article class="kp-card">
+            <div class="kp-card-title">{{ d.store.name }}</div>
+            <div class="kp-sub">{{ d.item.all|length }} item{{ d.item.all|length|pluralize }} in your basket</div>
+            <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'store-into' d.store.id %}#cart">Finish &amp; post</a>
+        </article>
         {% endfor %}
-    </section>
+    </div>
+    {% endif %}
+
+    <div class="kp-grid">
+        {% for r in requests %}
+            {% include "partials/request_card.html" %}
+        {% empty %}
+        <div class="kp-empty">
+            {% if tab == 'nearby' %}No open requests in your zone right now.
+            {% elif tab == 'mine' %}You haven't posted any requests yet. Open a store on the map and add what you need.
+            {% else %}You haven't accepted any deliveries yet. Check <a href="?tab=nearby">Nearby</a>.{% endif %}
+        </div>
+        {% endfor %}
+    </div>
 </div>
 {% endblock body %}

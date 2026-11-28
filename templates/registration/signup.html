@@ -1,16 +1,12 @@
-{% extends "base.html" %}
-
-{% block body %}
-<header>
-    <h1>Sign Up</h1>
-</header>
-
-<main>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn btn-success">Sign Up</button>
-        <p>Already have an account? <a href="{% url 'login' %}">Login</a></p>
-    </form>
-</main>
-{% endblock body %}
+{% extends "registration/auth_base.html" %}
+{% block title %}Sign up · Kartpool{% endblock title %}
+{% block heading %}Create your account{% endblock heading %}
+{% block content %}
+<form method="post" class="kp-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary w-100">Sign up</button>
+</form>
+<p class="small text-muted text-center mt-3 mb-0">You start with 20 karma points to offer on your first requests.</p>
+{% endblock content %}
+{% block below %}<p class="text-center mt-3">Already have an account? <a href="{% url 'login' %}">Log in</a></p>{% endblock below %}

@@ -1,17 +1,13 @@
-{% extends "base.html" %}
-
-{% block body %}
-<header>
-    <h1>Login</h1>
-</header>
-
-<main>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn btn-success">Login</button>
-        <p>Don't have an account? <a href="{% url 'signup' %}">Sign up</a></p>
-        <p>Forget your password? <a href="{% url "password_reset" %}">Reset</a>
-    </form>
-</main>
-{% endblock body %}
+{% extends "registration/auth_base.html" %}
+{% block title %}Log in · Kartpool{% endblock title %}
+{% block heading %}Log in{% endblock heading %}
+{% block content %}
+<form method="post" class="kp-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn btn-primary w-100">Log in</button>
+</form>
+<p class="small text-center mt-3 mb-0"><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+{% endblock content %}
+{% block below %}<p class="text-center mt-3">New here? <a href="{% url 'signup' %}">Create an account</a></p>{% endblock below %}

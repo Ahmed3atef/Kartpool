@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body_class %}kp-auth-page{% endblock body_class %}
+{% block body %}
+<main class="kp-auth">
+    <a class="kp-auth-brand" href="{% url 'home' %}"><i class="fa fa-shopping-basket" aria-hidden="true"></i> Kartpool</a>
+    <p class="kp-auth-tagline">Neighbours picking up groceries for neighbours.</p>
+    <div class="card kp-auth-card">
+        <div class="card-body">
+            <h1 class="h4 mb-3">{% block heading %}{% endblock heading %}</h1>
+            {% include "partials/messages.html" %}
+            {% block content %}{% endblock content %}
+        </div>
+    </div>
+    {% block below %}{% endblock below %}
+</main>
+{% endblock body %}

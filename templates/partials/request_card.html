@@ -1,0 +1,73 @@
+{# One request card. Expects: r (request), tab, user #}
+<article class="kp-card kp-request" id="req-{{ r.id }}">
+    <header class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+            {% if tab == 'mine' %}
+            <div class="kp-card-title">{{ r.store.name }}</div>
+            {% else %}
+            <div class="kp-card-title">{{ r.user.username }} needs</div>
+            <div class="kp-sub"><i class="fa fa-shopping-cart" aria-hidden="true"></i> from <a href="{% url 'store-into' r.store.id %}">{{ r.store.name }}</a></div>
+            {% endif %}
+        </div>
+        <div class="text-end">
+            <span class="badge bg-{{ r.status_badge }}">{{ r.get_status_display }}</span>
+            <div class="kp-karma-chip mt-1" title="Karma for the helper"><i class="fa fa-star" aria-hidden="true"></i> {{ r.karma|default:0 }}</div>
+        </div>
+    </header>
+
+    <ul class="kp-items">
+        {% for item in r.item.all %}<li>{{ item.item_name }} <span class="kp-price">{{ item.price }} L.E</span></li>{% endfor %}
+    </ul>
+
+    {% if tab == 'nearby' and r.distance %}
+    <div class="kp-sub"><i class="fa fa-home" aria-hidden="true"></i> deliver ~{{ r.distance.km|floatformat:1 }} km from your zone center</div>
+    {% endif %}
+    {% if tab == 'deliveries' and r.status != 'completed' %}
+    <div class="kp-sub"><i class="fa fa-home" aria-hidden="true"></i> Deliver to:
+        <a href="https://www.openstreetmap.org/?mlat={{ r.location.y }}&mlon={{ r.location.x }}#map=18/{{ r.location.y }}/{{ r.location.x }}" target="_blank" rel="noopener">map location</a>
+    </div>
+    {% endif %}
+    {% if r.note and tab != 'nearby' %}
+    <div class="kp-note"><i class="fa fa-comment-o" aria-hidden="true"></i> {{ r.note }}</div>
+    {% endif %}
+    {% if tab == 'mine' and r.helper %}
+    <div class="kp-sub"><i class="fa fa-user" aria-hidden="true"></i> Helper: <b>{{ r.helper.username }}</b></div>
+    {% endif %}
+
+    <footer class="kp-card-footer">
+        <span class="small text-muted">
+            {% if r.status == 'completed' %}Completed {{ r.completed_at|timesince }} ago
+            {% elif r.status == 'delivered' %}Delivered {{ r.delivered_at|timesince }} ago
+            {% elif r.status == 'accepted' %}Accepted {{ r.accepted_at|timesince }} ago
+            {% elif r.posted_at %}Posted {{ r.posted_at|timesince }} ago{% endif %}
+        </span>
+        <div class="d-flex gap-2">
+        {% if tab == 'nearby' %}
+            <form method="post" action="{% url 'request-accept' r.id %}">{% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-warning">I'll deliver it</button>
+            </form>
+        {% elif tab == 'mine' %}
+            {% if r.status == 'open' %}
+            <form method="post" action="{% url 'request-cancel' r.id %}">{% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+            </form>
+            {% elif r.status == 'accepted' or r.status == 'delivered' %}
+            <form method="post" action="{% url 'request-confirm' r.id %}">{% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-success">I got it, give {{ r.karma|default:0 }} karma</button>
+            </form>
+            {% endif %}
+        {% elif tab == 'deliveries' %}
+            {% if r.status == 'accepted' %}
+            <form method="post" action="{% url 'request-release' r.id %}">{% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Give back</button>
+            </form>
+            <form method="post" action="{% url 'request-delivered' r.id %}">{% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-success">Mark delivered</button>
+            </form>
+            {% elif r.status == 'delivered' %}
+            <span class="small text-muted">Waiting for {{ r.user.username }} to confirm</span>
+            {% endif %}
+        {% endif %}
+        </div>
+    </footer>
+</article>

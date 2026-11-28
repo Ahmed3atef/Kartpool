@@ -1,9 +1,16 @@
 from django.urls import path
-from .views import fulfill_wishlist_item, list_wishlists,add_to_wishlist,delete_wishlist
+
+from . import views
 
 urlpatterns = [
-    path('wishlists/', list_wishlists, name='wishlist-list'),
-    path('wishlists/fulfill/<int:item_id>/', fulfill_wishlist_item, name='fulfill-wishlist'),
-    path('add/<int:item_id>/<int:store_id>/', add_to_wishlist, name='add_to_wishlist'),
-    path('delete/<int:wishlist_id>/', delete_wishlist, name='delete-wishlist'),
+    path('', views.request_list, name='wishlist-list'),
+    path('nearby.json', views.nearby_requests_api, name='requests-nearby-api'),
+    path('add/<int:store_id>/<int:item_id>/', views.add_item, name='request-add-item'),
+    path('<int:request_id>/remove/<int:item_id>/', views.remove_item, name='request-remove-item'),
+    path('<int:request_id>/post/', views.post_request, name='request-post'),
+    path('<int:request_id>/cancel/', views.cancel_request, name='request-cancel'),
+    path('<int:request_id>/accept/', views.accept_request, name='request-accept'),
+    path('<int:request_id>/release/', views.release_request, name='request-release'),
+    path('<int:request_id>/delivered/', views.mark_delivered, name='request-delivered'),
+    path('<int:request_id>/confirm/', views.confirm_received, name='request-confirm'),
 ]

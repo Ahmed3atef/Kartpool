@@ -10,7 +10,7 @@ class CustomUserAdmin(UserAdmin):
     model = CustomUser
     list_display = ['email', 'username', 'karma_points', 'is_staff', ] # new
     fieldsets = UserAdmin.fieldsets + ( # new
-        (None, {'fields': ('karma_points',)}),
+        ('Kartpool', {'fields': ('karma_points', 'zone_center', 'zone_radius_km')}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + ( # new
         (None, {'fields': ('karma_points',)}),

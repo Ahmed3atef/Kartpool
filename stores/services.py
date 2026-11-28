@@ -1,38 +1,48 @@
 from django.contrib.gis.db.models.functions import Distance
-from .models import Store
+from django.contrib.gis.measure import D
 from django.db.models import Q
+
+from .models import Store
+from .osm import ensure_area_synced
 from .serializers import NearbyStoreSerializer
 
-def get_nearby_stores(user_location):
-    # Define the radius in meters (e.g., 5000 meters = 5 kilometers)
-    radius = 5000
+DEFAULT_RADIUS_KM = 5
+MAX_RADIUS_KM = 10
+MAX_RESULTS = 100
 
-    # Query the nearby stores within the radius
-    nearby_stores = Store.objects.filter(
-        location__distance_lte=(user_location, radius)
-    ).annotate(
-        distance=Distance('location', user_location)
-    ).order_by('distance')[0:10]
 
-    # Serialize the results
-    return NearbyStoreSerializer(nearby_stores, many=True).data
+def clamp_radius(radius_km):
+    try:
+        radius_km = float(radius_km)
+    except (TypeError, ValueError):
+        return DEFAULT_RADIUS_KM
+    return min(max(radius_km, 0.5), MAX_RADIUS_KM)
 
-def get_searched_stores(q, user_l):
-    
+
+def get_nearby_stores(center, radius_km=DEFAULT_RADIUS_KM, sync=True):
+    """Stores inside the circle, nearest first. Loads the area's shops from
+    OpenStreetMap first if it has not been synced recently."""
+    sync_result = None
+    if sync:
+        sync_result = ensure_area_synced(center.y, center.x, radius_km * 1000)
+    stores = (
+        Store.objects
+        .filter(location__distance_lte=(center, D(km=radius_km)))
+        .annotate(distance=Distance('location', center))
+        .order_by('distance')[:MAX_RESULTS]
+    )
+    return NearbyStoreSerializer(stores, many=True).data, sync_result
+
+
+def get_searched_stores(q, center, radius_km=None):
+    """Search by name, address or type, nearest first. Searches inside the zone
+    when a radius is given, otherwise all known stores."""
+    stores = Store.objects.all()
     if q:
-            # Filter stores by name, address, or store_type
-        stores = Store.objects.filter(
-            Q(name__icontains=q) |
-            Q(address__icontains=q) |
-            Q(store_type__icontains=q)
-        ).annotate(
-        distance=Distance('location', user_l)
-        ).order_by('distance')
-    else:
-        stores = Store.objects.all(
-            ).annotate(
-                distance=Distance('location', user_l)
-            ).order_by('distance')
-    
-    
-    return NearbyStoreSerializer(stores[:50], many=True).data
+        stores = stores.filter(
+            Q(name__icontains=q) | Q(address__icontains=q) | Q(store_type__icontains=q)
+        )
+    if radius_km:
+        stores = stores.filter(location__distance_lte=(center, D(km=radius_km)))
+    stores = stores.annotate(distance=Distance('location', center)).order_by('distance')[:50]
+    return NearbyStoreSerializer(stores, many=True).data

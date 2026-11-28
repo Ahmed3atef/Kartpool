@@ -5,36 +5,101 @@
 {% block body %}
 {% include "partials/navbar.html" %}
 
-<div class="container store-detail">
-    <h1>{{ store.name }}</h1>
-    <div class="store-info">
-        <p><strong>Address:</strong> {{ store.address }}</p>
-        <p><strong>Type:</strong> {{ store.store_type|default:"—" }}</p>
-        {% if store.opening_hour or store.closing_hour %}
-        <p><strong>Hours:</strong> {{ store.opening_hour|time:"H:i"|default:"—" }} – {{ store.closing_hour|time:"H:i"|default:"—" }}</p>
-        {% endif %}
-        {% if store.phone %}<p><strong>Phone:</strong> {{ store.phone }}</p>{% endif %}
-    </div>
+<div class="container kp-page">
+    <a href="{% url 'home' %}" class="kp-back"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back to map</a>
 
-    <h2>Inventory:</h2>
-    <p class="text-muted">Ask a neighbour to pick something up for you. The karma points you offer go to whoever delivers it.</p>
-    <ul class="inventory-list">
-        {% for item in store.inventory.all %}
-        <li class="inventory-item">
-            <span class="item-name">{{ item.item_name }}</span>
-            <span class="price">{{ item.price }} L.E</span>
-            <form action="{% url 'add_to_wishlist' item.id store.id %}" method="post" class="order-form">
-                {% csrf_token %}
-                <label>Karma points:
-                    <input type="number" name="karma" value="0" min="0" max="1000" step="1" required>
-                </label>
-                <button class="btn btn-success btn-sm" type="submit">Order</button>
-            </form>
-        </li>
-        {% empty %}
-        <li class="no-items">No items available.</li>
-        {% endfor %}
-    </ul>
-    <a href="{% url 'home' %}" class="btn btn-outline-secondary mb-4">&larr; Back to map</a>
+    <header class="kp-store-header">
+        <div>
+            <h1 class="h3 mb-1">{{ store.name }}</h1>
+            <div class="kp-meta">
+                <span class="badge rounded-pill kp-type">{{ store.store_type|default:"shop"|cut:"_" }}</span>
+                {% if distance_km is not None %}<span class="text-muted"><i class="fa fa-location-arrow" aria-hidden="true"></i> {{ distance_km }} km from your zone center</span>{% endif %}
+            </div>
+        </div>
+        <ul class="kp-store-facts">
+            {% if store.address %}<li><i class="fa fa-map-marker" aria-hidden="true"></i> {{ store.address }}</li>{% endif %}
+            {% if store.opening_hours %}<li><i class="fa fa-clock-o" aria-hidden="true"></i> {{ store.opening_hours }}</li>
+            {% elif store.opening_hour or store.closing_hour %}<li><i class="fa fa-clock-o" aria-hidden="true"></i> {{ store.opening_hour|time:"H:i"|default:"?" }} – {{ store.closing_hour|time:"H:i"|default:"?" }}</li>{% endif %}
+            {% if store.phone %}<li><i class="fa fa-phone" aria-hidden="true"></i> <a href="tel:{{ store.phone }}">{{ store.phone }}</a></li>{% endif %}
+        </ul>
+    </header>
+
+    <div class="row g-4">
+        <section class="col-lg-7" aria-labelledby="inventory-title">
+            <h2 id="inventory-title" class="h5">What they sell</h2>
+            <p class="text-muted small">Add what you need. A neighbour going to this store picks it up and brings it to you for the karma you offer.</p>
+            <ul class="list-group kp-inventory">
+                {% for item in store.inventory.all %}
+                <li class="list-group-item d-flex align-items-center gap-3">
+                    <span class="flex-grow-1">{{ item.item_name }}</span>
+                    <span class="kp-price">{{ item.price }} L.E</span>
+                    {% if item.id in draft_item_ids %}
+                    <span class="btn btn-sm btn-outline-success disabled" aria-disabled="true"><i class="fa fa-check" aria-hidden="true"></i> Added</span>
+                    {% else %}
+                    <form method="post" action="{% url 'request-add-item' store.id item.id %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-primary" type="submit"><i class="fa fa-plus" aria-hidden="true"></i> Add</button>
+                    </form>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted">This store has no items listed yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <aside class="col-lg-5" id="cart" aria-labelledby="cart-title">
+            <div class="card kp-cart">
+                <div class="card-body">
+                    <h2 id="cart-title" class="h5"><i class="fa fa-shopping-basket" aria-hidden="true"></i> Your request</h2>
+                    {% if draft_items %}
+                    <ul class="list-unstyled kp-cart-items">
+                        {% for item in draft_items %}
+                        <li>
+                            <span>{{ item.item_name }}</span>
+                            <span class="kp-price">{{ item.price }} L.E</span>
+                            <form method="post" action="{% url 'request-remove-item' draft.id item.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.path }}#cart">
+                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" aria-label="Remove {{ item.item_name }}"><i class="fa fa-times" aria-hidden="true"></i></button>
+                            </form>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="d-flex justify-content-between fw-bold border-top pt-2 mb-3">
+                        <span>Estimated total</span><span>{{ draft_total }} L.E</span>
+                    </div>
+
+                    {% if not user.has_zone %}
+                    <div class="alert alert-warning small">
+                        Set your zone on the <a href="{% url 'home' %}">map</a> first, so helpers know where to deliver.
+                    </div>
+                    {% endif %}
+
+                    <form method="post" action="{% url 'request-post' draft.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}#cart">
+                        <label class="form-label small mb-1" for="karma">Karma you offer the helper</label>
+                        <div class="input-group input-group-sm mb-1">
+                            <span class="input-group-text"><i class="fa fa-star" aria-hidden="true"></i></span>
+                            <input type="number" class="form-control" id="karma" name="karma" value="{% if user.karma_points < 5 %}{{ user.karma_points }}{% else %}5{% endif %}" min="0" max="{{ user.karma_points }}" step="1" required>
+                        </div>
+                        <div class="form-text mb-2">You have {{ user.karma_points }}. It is held now and goes to the helper when you confirm delivery; refunded if you cancel.</div>
+                        <label class="form-label small mb-1" for="note">Delivery note (optional)</label>
+                        <textarea class="form-control form-control-sm mb-3" id="note" name="note" rows="2" maxlength="280" placeholder="Building, floor, best time…"></textarea>
+                        <button type="submit" class="btn btn-success w-100" {% if not user.has_zone %}disabled{% endif %}>Post request</button>
+                    </form>
+                    <form method="post" action="{% url 'request-cancel' draft.id %}" class="text-center mt-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="btn btn-link btn-sm text-muted">Discard</button>
+                    </form>
+                    {% else %}
+                    <p class="text-muted mb-0">No items yet. Use <b>Add</b> on the items you need.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </aside>
+    </div>
 </div>
 {% endblock body %}

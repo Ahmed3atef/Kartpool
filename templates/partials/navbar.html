@@ -1,41 +1,43 @@
-<header>
-    <nav class="navbar navbar-dark bg-blue">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="{% url 'home' %}">Kartpool</a>
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Menu</a>
-                    <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-                        <li><a class="dropdown-item" href="{% url 'home' %}">Map</a></li>
-                        <li><a class="dropdown-item" href="{% url 'wishlist-list' %}">Wishlist</a></li>
+{% with url_name=request.resolver_match.url_name %}
+<nav class="navbar navbar-expand-md navbar-dark kp-navbar">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="{% url 'home' %}"><i class="fa fa-shopping-basket me-1" aria-hidden="true"></i> Kartpool</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#kpNav" aria-controls="kpNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="kpNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link {% if url_name == 'home' %}active{% endif %}" href="{% url 'home' %}"><i class="fa fa-map-o" aria-hidden="true"></i> Map</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if url_name == 'wishlist-list' %}active{% endif %}" href="{% url 'wishlist-list' %}"><i class="fa fa-list-ul" aria-hidden="true"></i> Requests</a>
+                </li>
+            </ul>
+            <div class="d-flex align-items-center gap-3">
+                <span class="kp-karma" title="Karma you can offer on requests">
+                    <i class="fa fa-star" aria-hidden="true"></i> {{ user.karma_points }} karma
+                </span>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light dropdown-toggle" type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fa fa-user-circle" aria-hidden="true"></i> {{ user.username }}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                        <li><a class="dropdown-item" href="{% url 'wishlist-list' %}?tab=mine">My requests</a></li>
+                        <li><a class="dropdown-item" href="{% url 'wishlist-list' %}?tab=deliveries">My deliveries</a></li>
+                        <li><a class="dropdown-item" href="{% url 'password_change' %}">Change password</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form method="post" action="{% url 'logout' %}">
                                 {% csrf_token %}
-                                <button type="submit" class="dropdown-item">Logout</button>
+                                <button type="submit" class="dropdown-item">Log out</button>
                             </form>
                         </li>
                     </ul>
-                </li>
-            </ul>
-            <div class="navbar-nav me-auto mb-2 mb-lg-0">
-                <h4>Hi, {{ user.username }}</h4>
-                <span>your Karma is : {{ user.karma_points }}</span>
+                </div>
             </div>
-            {% if show_search %}
-            <div class="search-container">
-                <form id="search-form" role="search">
-                    <input type="search" id="search-box" placeholder="Search for stores..." aria-label="Search for stores" />
-                </form>
-            </div>
-            {% endif %}
         </div>
-    </nav>
-</header>
-{% if messages %}
-<div class="container mt-3">
-    {% for message in messages %}
-    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="alert">{{ message }}</div>
-    {% endfor %}
-</div>
-{% endif %}
+    </div>
+</nav>
+{% endwith %}
+{% include "partials/messages.html" %}
