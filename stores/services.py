@@ -35,4 +35,4 @@ def get_searched_stores(q, user_l):
             ).order_by('distance')
     
     
-    return NearbyStoreSerializer(stores, many=True).data
+    return NearbyStoreSerializer(stores[:50], many=True).data

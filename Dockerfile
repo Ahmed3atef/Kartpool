@@ -1,31 +1,29 @@
 FROM python:3.12-slim-bookworm
 
-# Install system dependencies required for GeoDjango and GDAL
-RUN apt-get update && apt-get install -y \
-    binutils \
-    libproj-dev \
+# Runtime libraries required by GeoDjango (GDAL pulls in GEOS and PROJ).
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gdal-bin \
-    libgdal-dev \
-    python3-gdal \
     && rm -rf /var/lib/apt/lists/*
 
-# Set environment variables
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    UV_COMPILE_BYTECODE=1 \
+    PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 
 # Install uv for dependency management
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 
-# Copy dependency files
+# Dependencies first, so code changes don't reinstall them
 COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
 
-# Install dependencies
-RUN uv sync --frozen --no-dev
-
-# Copy project files
 COPY . .
 
-# Start command: Collect static files then run gunicorn
-CMD ["sh", "-c", "uv run python manage.py collectstatic --noinput && uv run python manage.py migrate && uv run gunicorn kartpool.wsgi:application --bind 0.0.0.0:8000"]
+# Collect static files at build time instead of on every (cold) start.
+RUN SECRET_KEY=build-only-not-secret DEBUG=False python manage.py collectstatic --noinput
+
+RUN chmod +x entrypoint.sh
+EXPOSE 8000
+CMD ["./entrypoint.sh"]

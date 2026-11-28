@@ -13,4 +13,6 @@ class NearbyStoreSerializer(serializers.ModelSerializer):
 
     def get_distance(self, obj):
         # Convert the distance to kilometers (or meters, if you prefer)
+        if getattr(obj, 'distance', None) is None:  # store without a location
+            return None
         return round(obj.distance.km, 2)  # Distance in kilometers

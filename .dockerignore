@@ -5,3 +5,5 @@ __pycache__
 staticfiles
 *.pyc
 db.sqlite3
+.git
+readme_img

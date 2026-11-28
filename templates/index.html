@@ -1,44 +1,24 @@
 {% extends "base.html" %}
-{% block body %}
+{% load static %}
 
-<header>
-    <nav class="navbar navbar-dark bg-blue">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="{% url "home" %}">Kartpool</a>
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Menu</a>
-                    <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-                        <li><a class="dropdown-item" href="{% url "wishlist-list" %}">Wishlist</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <form id="logout-form" method="post" action="{% url 'logout' %}" style="display: none;">
-                            {% csrf_token %}
-                            <button type="submit">Logout</button>
-                        </form>
-                        <li><a class="dropdown-item" href="#" onclick="document.getElementById('logout-form').submit();">Logout</a></li>
-                    </ul>
-                </li>
-            </ul>
-            <div class="navbar-nav me-auto mb-2 mb-lg-0">
-                <h4>Hi, {{user.username}}</h4>
-                <span>your Karma is : {{user.karma_points}}</span>
-            </div>
-            <!-- Search Form -->
-            <div class="search-container">
-                <form id="search-form">
-                    <input type="text" id="search-box" placeholder="Search for stores..." />
-                </form>
-            </div>
-        </div>
-    </nav>
-</header>
+{% block body %}
+{% include "partials/navbar.html" with show_search=True %}
 
 <main>
     <div id="map"></div>
-    <div id="store-list">
-        <!-- Store List will be populated here -->
+    <div id="store-list-panel">
+        <div id="location-notice" class="location-notice" hidden>
+            Location is off, so stores are shown around Cairo. Allow location access to see stores near you.
+        </div>
+        <div id="store-list">
+            <!-- Store List will be populated here -->
+        </div>
     </div>
 </main>
-
 {% endblock body %}
 
+{% block scripts %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% endblock scripts %}

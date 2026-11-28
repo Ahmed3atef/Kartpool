@@ -1,0 +1,41 @@
+<header>
+    <nav class="navbar navbar-dark bg-blue">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'home' %}">Kartpool</a>
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Menu</a>
+                    <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <li><a class="dropdown-item" href="{% url 'home' %}">Map</a></li>
+                        <li><a class="dropdown-item" href="{% url 'wishlist-list' %}">Wishlist</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item">Logout</button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+            <div class="navbar-nav me-auto mb-2 mb-lg-0">
+                <h4>Hi, {{ user.username }}</h4>
+                <span>your Karma is : {{ user.karma_points }}</span>
+            </div>
+            {% if show_search %}
+            <div class="search-container">
+                <form id="search-form" role="search">
+                    <input type="search" id="search-box" placeholder="Search for stores..." aria-label="Search for stores" />
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </nav>
+</header>
+{% if messages %}
+<div class="container mt-3">
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="alert">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}

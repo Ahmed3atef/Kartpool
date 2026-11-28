@@ -1,40 +1,37 @@
 {% extends "base.html" %}
 
-{% block body %}
-<header>
-    <h1>Wishlists</h1>
-</header>
+{% block title %}Wishlists · Kartpool{% endblock title %}
 
-<main>
+{% block body %}
+{% include "partials/navbar.html" %}
+
+<div class="container">
+    <h1 class="my-3">Wishlists</h1>
     <section id="wishlist-container">
-        {% if wishlists %}
-            {% for wishlist in wishlists %}
-                <div class="wishlist-item">
-                    <h4>{{ wishlist.user.username }} needs </h4>
-                    <ul>
-                        {% for item in wishlist.item.all %}
-                            <li>{{ item.item_name}} from {{ wishlist.store.name }}</li>
-                            <li>{{item.price}}.LE</li>
-                            
-                        {% endfor %}
-                        <li>you will gain: {{wishlist.karma}}</li>
-                    </ul>
-                    {% if wishlist.user == user %}
-                        <!-- Show delete button if the current user is the owner of the wishlist -->
-                        <a href="{% url 'delete-wishlist' wishlist.id %}">
-                            <button class="btn btn-danger">Delete</button>
-                        </a>
-                    {% else %}
-                        <!-- Show done button for other users -->
-                        <a href="{% url 'fulfill-wishlist' item_id=wishlist.id %}">
-                            <button class="btn btn-warning">Done</button>
-                        </a>
-                    {% endif %}
-                </div>
-            {% endfor %}
-        {% else %}
+        {% for wishlist in wishlists %}
+            <div class="wishlist-item">
+                <h4>{{ wishlist.user.username }} needs</h4>
+                <ul>
+                    {% for item in wishlist.item.all %}
+                        <li>{{ item.item_name }} from {{ wishlist.store.name }} ({{ item.price }} L.E)</li>
+                    {% endfor %}
+                    <li>{% if wishlist.user == user %}you offered{% else %}you will gain{% endif %}: {{ wishlist.karma|default:0 }} karma</li>
+                </ul>
+                {% if wishlist.user == user %}
+                    <form method="post" action="{% url 'delete-wishlist' wishlist.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{% url 'fulfill-wishlist' item_id=wishlist.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-warning">Done</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% empty %}
             <p>No wishlists available.</p>
-        {% endif %}
+        {% endfor %}
     </section>
-</main>
+</div>
 {% endblock body %}
